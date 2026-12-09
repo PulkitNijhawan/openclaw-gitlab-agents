@@ -1,0 +1,15 @@
+# Secrets: never commit
+.env
+credentials/
+.credentials/
+
+# Local runtime data
+data/
+
+# Python / Node
+__pycache__/
+*.pyc
+node_modules/
+
+# OS
+.DS_Store

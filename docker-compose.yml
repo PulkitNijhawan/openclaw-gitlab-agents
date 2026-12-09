@@ -1,0 +1,55 @@
+services:
+  openclaw:
+    build: .
+    platform: linux/amd64
+    container_name: openclaw-poc
+    hostname: openclaw-poc
+    ports:
+      - "18789:18789"   # OpenClaw gateway + Control UI
+    environment:
+      - TZ=Asia/Kolkata
+      - HOME=/home/openclaw
+      # Google / Vertex AI
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GOOGLE_API_KEY=${GEMINI_API_KEY}
+      - GOOGLE_CLOUD_API_KEY=${GEMINI_API_KEY}
+      - GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/gcp-key.json
+      - VERTEX_AI_PROJECT=${VERTEX_AI_PROJECT}
+      - VERTEX_AI_REGION=${VERTEX_AI_REGION:-us-central1}
+      # OpenClaw resolves google-vertex via these standard GCP env var names
+      - GOOGLE_CLOUD_PROJECT=${VERTEX_AI_PROJECT}
+      - GOOGLE_CLOUD_LOCATION=${VERTEX_AI_REGION:-us-central1}
+      # Telegram
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+      - TELEGRAM_STATUS_CHAT_ID=${TELEGRAM_STATUS_CHAT_ID:-${TELEGRAM_CHAT_ID}}
+      - TELEGRAM_OWNER_ID=${TELEGRAM_OWNER_ID}
+      - TELEGRAM_HEARTBEAT_SHOW_OK=${TELEGRAM_HEARTBEAT_SHOW_OK:-true}
+      - OPENCLAW_HEARTBEAT_EVERY=${OPENCLAW_HEARTBEAT_EVERY:-10m}
+      - OPENCLAW_HEARTBEAT_TIMEOUT_SECONDS=${OPENCLAW_HEARTBEAT_TIMEOUT_SECONDS:-180}
+      # GitLab
+      - GITLAB_URL=${GITLAB_URL}
+      - GITLAB_TOKEN=${GITLAB_TOKEN}
+      - GITLAB_PROJECT_ID=${GITLAB_PROJECT_ID}
+      - GITLAB_WEBHOOK_SECRET=${GITLAB_WEBHOOK_SECRET}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - openclaw-home:/home/openclaw
+      - openclaw-workspace:/srv/openclaw/workspace
+      - ./workspace/ceo:/opt/openclaw-seed-ceo:ro
+      - ./workspace/engineer:/opt/openclaw-seed-engineer:ro
+      - ./workspace/qa:/opt/openclaw-seed-qa:ro
+      - ${GCP_KEY_FILE:-./credentials/gcp-service-account.json}:/run/secrets/gcp-key.json:ro
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:18789/healthz"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    stdin_open: true
+    tty: true
+
+volumes:
+  openclaw-home:
+  openclaw-workspace:
